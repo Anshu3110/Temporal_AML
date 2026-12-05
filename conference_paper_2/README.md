@@ -18,7 +18,7 @@ conference_paper_2/
 ├── compile.sh                      # Shell script for compilation (pdflatex + bibtex)
 ├── README.md                       # Overview and user instructions
 ├── author_metadata.md              # Author profiles, affiliations, emails, and abstracts
-├── TemporalGraphNetwork(Paper).docx# Editable Microsoft Word version of the paper
+├── TemporalGraphNetwork(Paper).docx# Word version, generated from Paper.tex by scripts/tex_to_docx.py
 ├── Figures/                        # Generated figures (Figs. 1-2 are TikZ inside Paper.tex)
 │   ├── fig3_auprc.pdf              # scripts/make_fig3.py
 │   └── fig4_fidelity.pdf           # scripts/revision_experiments.py
@@ -28,7 +28,8 @@ conference_paper_2/
     ├── check_pages.py              # Verifies rendered PDF page count
     ├── make_fig3.py                # Fig. 3 + 3-seed summary (needs artifacts/logs/seed_*.log)
     ├── revision_experiments.py     # Explanation fidelity + smurfing label-circularity audit
-    └── rf_baseline.py              # Random-forest baseline on the same chronological split
+    ├── rf_baseline.py              # Random-forest baseline on the same chronological split
+    └── tex_to_docx.py              # Regenerates the .docx from Paper.tex (needs python-docx, pymupdf, tectonic)
 ```
 
 ---
