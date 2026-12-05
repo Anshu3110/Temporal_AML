@@ -1,0 +1,93 @@
+\begin{thebibliography}{10}
+
+\bibitem{alarab2020competence}
+Ismail Alarab, Simant Prakoonwit, and Mohamed~Ikbal Nacer.
+\newblock Competence of graph convolutional networks for anti-money laundering
+  in {Bitcoin} blockchain.
+\newblock In {\em Proceedings of the International Conference on Machine
+  Learning and Technologies (ICMLT)}, pages 23--27, 2020.
+\newblock doi: 10.1145/3409073.3409080.
+
+\bibitem{fincen2019guidance}
+{Financial Crimes Enforcement Network}.
+\newblock Application of {FinCEN}'s regulations to certain business models
+  involving convertible virtual currencies.
+\newblock FinCEN Guidance FIN-2019-G001, U.S. Department of the Treasury, May 9
+  2019.
+
+\bibitem{hamilton2017graphsage}
+William~L. Hamilton, Rex Ying, and Jure Leskovec.
+\newblock Inductive representation learning on large graphs.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  volume~30, pages 1024--1034, 2017.
+
+\bibitem{jain2019attention}
+Sarthak Jain and Byron~C. Wallace.
+\newblock Attention is not explanation.
+\newblock In {\em Proceedings of the Conference of the North American Chapter
+  of the Association for Computational Linguistics (NAACL)}, pages 3543--3556,
+  2019.
+\newblock doi: 10.18653/v1/N19-1357.
+
+\bibitem{kazemi2019time2vec}
+Seyed~Mehran Kazemi, Rishab Goel, Sepehr Eghbali, Janahan Ramanan, Jaspreet
+  Sahota, Sanjay Thakur, Stella Wu, Cathal Smyth, Pascal Poupart, and Marcus
+  Brubaker.
+\newblock {Time2Vec}: Learning a vector representation of time.
+\newblock {\em arXiv preprint arXiv:1907.05321}, 2019.
+
+\bibitem{kipf2017gcn}
+Thomas~N. Kipf and Max Welling.
+\newblock Semi-supervised classification with graph convolutional networks.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2017.
+
+\bibitem{moser2013inquiry}
+Malte M{\"o}ser, Rainer B{\"o}hme, and Dominic Breuker.
+\newblock An inquiry into money laundering tools in the {Bitcoin} ecosystem.
+\newblock In {\em Proceedings of the IEEE APWG eCrime Researchers Summit},
+  pages 1--14, 2013.
+
+\bibitem{pareja2020evolvegcn}
+Aldo Pareja, Giacomo Domeniconi, Jie Chen, Tengfei Ma, Toyotaro Suzumura,
+  Hiroki Kanezashi, Tim Kaler, Tao~B. Schardl, and Charles~E. Leiserson.
+\newblock {EvolveGCN}: Evolving graph convolutional networks for dynamic
+  graphs.
+\newblock In {\em Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~34, pages 5363--5370, 2020.
+\newblock doi: 10.1609/aaai.v34i04.5984.
+
+\bibitem{rossi2020tgn}
+Emanuele Rossi, Ben Chamberlain, Fabrizio Frasca, Davide Eynard, Federico
+  Monti, and Michael~M. Bronstein.
+\newblock Temporal graph networks for deep learning on dynamic graphs.
+\newblock {\em arXiv preprint arXiv:2006.10637}, 2020.
+
+\bibitem{weber2019elliptic}
+Mark Weber, Giacomo Domeniconi, Jie Chen, Daniel Karl~I. Weidele, Claudio
+  Bellei, Tom Robinson, and Charles~E. Leiserson.
+\newblock Anti-money laundering in {Bitcoin}: Experimenting with graph
+  convolutional networks for financial forensics.
+\newblock In {\em KDD Workshop on Anomaly Detection in Finance}, pages 1--7,
+  2019.
+
+\bibitem{wu2021mixing}
+Jiajing Wu, Jieli Liu, Weili Chen, Huawei Huang, Zibin Zheng, and Yan Zhang.
+\newblock Detecting mixing services via mining {Bitcoin} transaction network
+  with hybrid motifs.
+\newblock {\em IEEE Transactions on Systems, Man, and Cybernetics: Systems},
+  52(4):2237--2249, 2022.
+
+\bibitem{xu2020tgat}
+Da~Xu, Chuanwei Ruan, Evren Korpeoglu, Sushant Kumar, and Kannan Achan.
+\newblock Inductive representation learning on temporal graphs.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2020.
+
+\bibitem{ying2019gnnexplainer}
+Zhitao Ying, Dylan Bourgeois, Jiaxuan You, Marinka Zitnik, and Jure Leskovec.
+\newblock {GNNExplainer}: Generating explanations for graph neural networks.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  volume~32, pages 9240--9251, 2019.
+
+\end{thebibliography}

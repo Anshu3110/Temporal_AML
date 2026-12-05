@@ -1,0 +1,48 @@
+This is BibTeX, Version 0.99e (TeX Live 2026)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: Paper.aux
+The style file: plain.bst
+Database file #1: ref.bib
+Warning--can't use both volume and number fields in pareja2020evolvegcn
+You've used 13 entries,
+            2118 wiz_defined-function locations,
+            571 strings with 7102 characters,
+and the built_in function-call counts, 5943 in all, are:
+= -- 558
+> -- 348
+< -- 11
++ -- 138
+- -- 124
+* -- 428
+:= -- 944
+add.period$ -- 42
+call.type$ -- 13
+change.case$ -- 101
+chr.to.int$ -- 0
+cite$ -- 14
+duplicate$ -- 227
+empty$ -- 420
+format.name$ -- 124
+if$ -- 1258
+int.to.chr$ -- 0
+int.to.str$ -- 13
+missing$ -- 12
+newline$ -- 71
+num.names$ -- 26
+pop$ -- 120
+preamble$ -- 1
+purify$ -- 88
+quote$ -- 0
+skip$ -- 181
+stack$ -- 0
+substring$ -- 316
+swap$ -- 87
+text.length$ -- 11
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 52
+warning$ -- 1
+while$ -- 49
+width$ -- 15
+write$ -- 150
+(There was 1 warning)

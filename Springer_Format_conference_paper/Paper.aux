@@ -1,0 +1,92 @@
+\relax 
+\@writefile{toc}{\contentsline {title}{Explainable Temporal Subgraph Learning for Multi-Pattern\unskip \ \ignorespaces  Cryptocurrency Laundering Detection}{1}{}\protected@file@percent }
+\@writefile{toc}{\authcount {3}}
+\@writefile{toc}{\contentsline {author}{Anshu Kumari, Dr Janani V S, and Dr Aruna S K}{1}{}\protected@file@percent }
+\citation{weber2019elliptic,moser2013inquiry}
+\citation{fincen2019guidance}
+\citation{kipf2017gcn}
+\citation{hamilton2017graphsage}
+\citation{weber2019elliptic,alarab2020competence}
+\citation{xu2020tgat}
+\citation{xu2020tgat,kazemi2019time2vec}
+\citation{moser2013inquiry,wu2021mixing}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{2}{}\protected@file@percent }
+\newlabel{sec:intro}{{1}{2}{}{section.1}{}}
+\citation{weber2019elliptic}
+\citation{alarab2020competence}
+\citation{pareja2020evolvegcn}
+\citation{xu2020tgat}
+\citation{kazemi2019time2vec}
+\citation{rossi2020tgn}
+\citation{moser2013inquiry}
+\citation{wu2021mixing}
+\citation{fincen2019guidance}
+\citation{ying2019gnnexplainer}
+\citation{jain2019attention}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{3}{}\protected@file@percent }
+\newlabel{sec:related}{{2}{3}{}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Graph Neural Networks for Financial Forensics}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Continuous-Time Encodings and Harmonic Projections}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Cryptocurrency Laundering Typologies}{3}{}\protected@file@percent }
+\citation{xu2020tgat}
+\citation{xu2020tgat,kazemi2019time2vec}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Explainable Graph AI for Regulatory Compliance}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Methodology}{4}{}\protected@file@percent }
+\newlabel{sec:methodology}{{3}{4}{}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Chronological Graph Formulation and Zero-Leakage Splitting}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Learnable Fourier Time Encoding and Temporal Attention}{4}{}\protected@file@percent }
+\newlabel{eq:fourier_encoding}{{1}{4}{}{equation.1}{}}
+\newlabel{eq:query}{{2}{4}{}{equation.2}{}}
+\newlabel{eq:key}{{3}{4}{}{equation.3}{}}
+\newlabel{eq:value}{{4}{4}{}{equation.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Example of a time-graph $G = (V, E, X, T)$ is shown. Nodes $v_i$ are labeled by the respective time-step $t$. The directed edges illustrate the movement of funds in UTXO, where $\Delta t$ represents the time difference between the connected transactions. The graphical representation includes blue nodes for legitimate activity, and red nodes for illegitimate activity.}}{5}{}\protected@file@percent }
+\newlabel{fig:temporal_graph}{{1}{5}{}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Learnable Fourier Time Encoding Architecture. The time interval $\Delta t$ is weighted by trainable frequency factors $\boldsymbol  {\omega }$ and summed with trainable phase terms $\boldsymbol  {\phi }$, and the respective products are transformed via cosines and sines functions, respectively. The outputs are then concatenated and normalized to produce a temporal embedding vector $\Phi (\Delta t)$ of 128 dimensions.}}{5}{}\protected@file@percent }
+\newlabel{fig:fourier_encoder}{{2}{5}{}{figure.2}{}}
+\citation{kipf2017gcn}
+\citation{hamilton2017graphsage}
+\citation{pareja2020evolvegcn}
+\citation{xu2020tgat}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Multi-Typology Topological Supervision}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Causal Subgraph Extraction and Automated SAR Generation}{6}{}\protected@file@percent }
+\newlabel{eq:gnnexplainer}{{5}{6}{}{equation.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Evaluation}{6}{}\protected@file@percent }
+\newlabel{sec:experiments}{{4}{6}{}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Experimental Setup and Baseline Models}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Overall Illicit Detection Performance}{7}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces A comparison is provided between the Area Under the Precision-Recall Curve (AUPRC) of the baseline graph models and TemporalAML on the Elliptic chronological test set ($t \in [41, 49]$). The AUPRC metric incorporates the cost of false positives in light of the 2.2\% illicit activity prevalence rate.}}{7}{}\protected@file@percent }
+\newlabel{fig:auprc_comparison}{{3}{7}{}{figure.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Comprehensive benchmark evaluation on the Elliptic chronological test split ($t \in [41, 49]$).}}{8}{}\protected@file@percent }
+\newlabel{tab:benchmark_results}{{1}{8}{}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Statistical Significance Audit}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Typology Sensitivity and the Label Circularity Threat}{8}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces TemporalAML typology head performance on test split.}}{8}{}\protected@file@percent }
+\newlabel{tab:typology_results}{{2}{8}{}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Explainability and Automated SAR Generation}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion, Structural Realities \& Limitations}{9}{}\protected@file@percent }
+\newlabel{sec:discussion}{{5}{9}{}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}The $\Delta t = 0$ Structural Phenomenon on the Elliptic Benchmark}{9}{}\protected@file@percent }
+\newlabel{eq:delta_t_zero}{{6}{9}{}{equation.6}{}}
+\newlabel{eq:phi_zero}{{7}{9}{}{equation.7}{}}
+\newlabel{eq:grad_omega}{{8}{9}{}{equation.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces The weights assigned to the top 10 feature attributes according to GNNExplainer for suspect transaction \#12688662 ($p_{\text  {illicit}} = 0.874$). The top-10 feature attributes have been ranked according to their attribution weight, with colors denoting the magnitude of the feature attribute (with red being the high-value attribute and blue the low-value one).}}{10}{}\protected@file@percent }
+\newlabel{fig:gnnexplainer_attribution}{{4}{10}{}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Threats to Validity and Limitations}{10}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{11}{}\protected@file@percent }
+\newlabel{sec:conclusion}{{6}{11}{}{section.6}{}}
+\bibstyle{plain}
+\bibdata{ref}
+\bibcite{alarab2020competence}{1}
+\bibcite{fincen2019guidance}{2}
+\bibcite{hamilton2017graphsage}{3}
+\bibcite{jain2019attention}{4}
+\bibcite{kazemi2019time2vec}{5}
+\bibcite{kipf2017gcn}{6}
+\bibcite{moser2013inquiry}{7}
+\bibcite{pareja2020evolvegcn}{8}
+\bibcite{rossi2020tgn}{9}
+\bibcite{weber2019elliptic}{10}
+\bibcite{wu2021mixing}{11}
+\bibcite{xu2020tgat}{12}
+\bibcite{ying2019gnnexplainer}{13}
+\gdef \@abspage@last{12}
