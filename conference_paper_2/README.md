@@ -19,20 +19,23 @@ conference_paper_2/
 ├── README.md                       # Overview and user instructions
 ├── author_metadata.md              # Author profiles, affiliations, emails, and abstracts
 ├── TemporalGraphNetwork(Paper).docx# Editable Microsoft Word version of the paper
-├── Figures/                        # Directory with all high-resolution figures & diagrams
-│   ├── fig1_temporal_graph.png
-│   ├── fig2_fourier_encoder.png
-│   ├── fig3_auprc_comparison.png
-│   ├── fig4_gnnexplainer_attribution.png
-│   └── ...
+├── Figures/                        # Generated figures (Figs. 1-2 are TikZ inside Paper.tex)
+│   ├── fig3_auprc.pdf              # scripts/make_fig3.py
+│   └── fig4_fidelity.pdf           # scripts/revision_experiments.py
+├── response_to_reviewers.md        # Point-by-point reply to the reviewer comments
 └── scripts/                        # Verification utilities
     ├── check_citations.py          # Verifies citations in Paper.tex vs ref.bib
-    └── check_pages.py              # Verifies rendered PDF page count
+    ├── check_pages.py              # Verifies rendered PDF page count
+    ├── make_fig3.py                # Fig. 3 + 3-seed summary (needs artifacts/logs/seed_*.log)
+    ├── revision_experiments.py     # Explanation fidelity + smurfing label-circularity audit
+    └── rf_baseline.py              # Random-forest baseline on the same chronological split
 ```
 
 ---
 
 ## Compilation
+
+`pdflatex` is not required: `tectonic Paper.tex` also builds it.
 
 ### Option 1: Bash Script
 ```bash

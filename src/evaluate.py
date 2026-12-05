@@ -184,8 +184,9 @@ def get_split_predictions(
     # 2. GCNBaseline
     gcn_path = Path("artifacts/models/GCNBaseline_best.pt")
     gcn = GCNBaseline(in_channels=data.x.shape[1], hidden_dim=128).to(device)
-    if gcn_path.exists():
-        gcn.load_state_dict(torch.load(gcn_path, map_location=device))
+    if not gcn_path.exists():  # never score a random-init model
+        raise FileNotFoundError(f"missing checkpoint {gcn_path}; train it first")
+    gcn.load_state_dict(torch.load(gcn_path, map_location=device))
     gcn.eval()
     with torch.no_grad():
         logits_gcn = gcn(x_d, edge_index_d)
@@ -194,8 +195,9 @@ def get_split_predictions(
     # 3. GraphSAGEBaseline
     sage_path = Path("artifacts/models/GraphSAGEBaseline_best.pt")
     sage = GraphSAGEBaseline(in_channels=data.x.shape[1], hidden_dim=128).to(device)
-    if sage_path.exists():
-        sage.load_state_dict(torch.load(sage_path, map_location=device))
+    if not sage_path.exists():  # never score a random-init model
+        raise FileNotFoundError(f"missing checkpoint {sage_path}; train it first")
+    sage.load_state_dict(torch.load(sage_path, map_location=device))
     sage.eval()
     with torch.no_grad():
         logits_sage = sage(x_d, edge_index_d)
@@ -204,8 +206,9 @@ def get_split_predictions(
     # 4. LSTMGNN
     lstm_path = Path("artifacts/models/LSTMGNN_best.pt")
     lstm_model = LSTMGNN(in_channels=data.x.shape[1], hidden_dim=128, lstm_hidden_dim=64).to(device)
-    if lstm_path.exists():
-        lstm_model.load_state_dict(torch.load(lstm_path, map_location=device))
+    if not lstm_path.exists():  # never score a random-init model
+        raise FileNotFoundError(f"missing checkpoint {lstm_path}; train it first")
+    lstm_model.load_state_dict(torch.load(lstm_path, map_location=device))
     lstm_model.eval()
     with torch.no_grad():
         logits_lstm = lstm_model(x_d, edge_index_d)
@@ -223,10 +226,11 @@ def get_split_predictions(
     static_head = MultiTaskHead(128, 64).to(device)
 
     static_path = Path("artifacts/models/StaticTGAT_best.pth")
-    if static_path.exists():
-        chk_s = torch.load(static_path, map_location=device)
-        static_encoder.load_state_dict(chk_s["encoder_state_dict"])
-        static_head.load_state_dict(chk_s["head_state_dict"])
+    if not static_path.exists():  # never score a random-init model
+        raise FileNotFoundError(f"missing checkpoint {static_path}; train it first")
+    chk_s = torch.load(static_path, map_location=device)
+    static_encoder.load_state_dict(chk_s["encoder_state_dict"])
+    static_head.load_state_dict(chk_s["head_state_dict"])
     static_encoder.eval()
     static_head.eval()
 
@@ -245,10 +249,10 @@ def get_split_predictions(
         in_dim=data.x.shape[1], hidden_dim=128, head_hidden_dim=64, max_neighbors=20, sampler=sampler
     ).to(device)
     ablation_path = Path("artifacts/models/TemporalAMLAblation_best.pth")
-    if ablation_path.exists():
-        chk_a = torch.load(ablation_path, map_location=device)
-        if "model_state_dict" in chk_a:
-            ablation_model.load_state_dict(chk_a["model_state_dict"])
+    if not ablation_path.exists():  # never score a random-init model
+        raise FileNotFoundError(f"missing checkpoint {ablation_path}; train it first")
+    chk_a = torch.load(ablation_path, map_location=device)
+    ablation_model.load_state_dict(chk_a["model_state_dict"])
     ablation_model.eval()
 
     probs_ablation = []
@@ -268,10 +272,11 @@ def get_split_predictions(
     temporal_head = MultiTaskHead(128, 64).to(device)
 
     temporal_path = Path("artifacts/models/temporalaml_best.pth")
-    if temporal_path.exists():
-        chk_t = torch.load(temporal_path, map_location=device)
-        temporal_encoder.load_state_dict(chk_t["encoder_state_dict"])
-        temporal_head.load_state_dict(chk_t["head_state_dict"])
+    if not temporal_path.exists():  # never score a random-init model
+        raise FileNotFoundError(f"missing checkpoint {temporal_path}; train it first")
+    chk_t = torch.load(temporal_path, map_location=device)
+    temporal_encoder.load_state_dict(chk_t["encoder_state_dict"])
+    temporal_head.load_state_dict(chk_t["head_state_dict"])
     temporal_encoder.eval()
     temporal_head.eval()
 

@@ -10,6 +10,7 @@ Tracks per-head validation F1 on TensorBoard and checkpoints best models to arti
 
 import copy
 import math
+import random
 import os
 from pathlib import Path
 import sys
@@ -662,7 +663,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train TemporalAML models")
     parser.add_argument("--model", type=str, default="all", choices=["learnable", "fixed", "ablation", "all"])
     parser.add_argument("--epochs", type=int, default=15)
+    parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
+    random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
 
     if args.model == "all":
         train_all(epochs=args.epochs)

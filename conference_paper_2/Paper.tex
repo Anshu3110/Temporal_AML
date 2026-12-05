@@ -1,613 +1,680 @@
 %%%%%%%%%%%%%%%%%%%% Paper.tex %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
-% Springer LNEE Proceedings — TemporalAML Conference Paper
-% Springer Verlag LaTeX2e support for Proceedings (svproc.cls)
+% Springer Proceedings (svproc.cls) -- TemporalAML conference paper
+% Revised in response to reviewer comments (see response_to_reviewers.md)
 %
-%%%%%%%%%%%%%%%%%%% Springer %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentclass{svproc}
 
-% ---- Packages ----
 \usepackage{url}
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
-\usepackage{tabularx}
 \usepackage{cite}
 \usepackage{enumitem}
 \usepackage{microtype}
-\usepackage{afterpage}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
 
 \def\UrlFont{\rmfamily}
+\setlength{\emergencystretch}{1.5em}
 
-% ---------------------------------------------------------------
 \begin{document}
-\mainmatter   % start of a contribution
+\mainmatter
 
-%
-% ---- Title ----
-%
-\title{Explainable Temporal Subgraph Learning for Multi-Pattern\\
-       Cryptocurrency Laundering Detection}
-
+\title{Explainable Temporal Subgraph Learning for Multi-Pattern Cryptocurrency Laundering Detection}
 \titlerunning{Explainable Temporal Subgraph Learning for AML}
 
-\author{Anshu Kumari\inst{1} \and Dr Janani V S\inst{2} \and Dr Aruna S K\inst{3}}
+\author{Anshu Kumari \and Janani V S \and Aruna S K}
+\authorrunning{A. Kumari et al.}
+\tocauthor{Anshu Kumari, Janani V S, and Aruna S K}
 
-\authorrunning{Anshu Kumari et al.}
-
-\tocauthor{Anshu Kumari, Dr Janani V S, and Dr Aruna S K}
-
-\institute{%
-  Department of AI \& Data Science Engineering, School of Engineering and Technology,\\
-  CHRIST University, Bangalore -- 560074, Karnataka, India\\
-  \email{anshu.kumari@mtech.christuniversity.in}
-\and
-  Department of AI \& Data Science Engineering, School of Engineering and Technology,\\
-  CHRIST University, Bangalore -- 560074, Karnataka, India\\
-  \email{Janani.vs@christuniversity.in}
-\and
-  Department of AI \& Data Science Engineering, School of Engineering and Technology,\\
-  CHRIST University, Bangalore -- 560074, Karnataka, India\\
-  \email{sksaruna@yahoo.co.in}%
-}
+\institute{Department of AI \& Data Science Engineering, School of Engineering
+  and Technology, CHRIST University, Bangalore 560074, India\\
+  \email{anshu.kumari@mtech.christuniversity.in, janani.vs@christuniversity.in,
+  sksaruna@yahoo.co.in}}
 
 \maketitle
 
 % ---------------------------------------------------------------
-% ABSTRACT
-% ---------------------------------------------------------------
 \begin{abstract}
-\enlargethispage{4\baselineskip}
-Graph Neural Networks (GNNs) are now considered the standard method for
-the problem of identifying fraudulent cryptocurrency transactions. In
-order to model the inter-transaction arrival times, recent network
-architectures include continuous-time harmonic representations such as
-Temporal Graph Attention (TGAT). This research deals with the issue of
-making SARs generated within the anti-money laundering (AML) process
-understandable from the regulatory perspective. The efficiency of using
-continuous-time graph attention, multi-pattern typology supervision, and
-post hoc subgraph explainability is studied empirically with regard to
-the traditional Elliptic Bitcoin dataset (containing 203,769 transactions
-and 234,355 directed edges). TemporalAML is introduced -- a model that
-uses the Fourier time encoding technique, heads specific to each type of
-typology (peeling chain, smurfing structure, and circular loops), and a
-SAR extraction pipeline based on GNNExplainer ($t \in [41, 49]$). Our
-empirical results indicate two important structural findings: (1) 100\%
-of payment edges of the entire Elliptic benchmark connect concurrent
-transactions in the same time-step buckets ($\Delta t = 0$), which leads
-to static bias vector representation of continuous Fourier time encodings,
-thus explaining why temporal attention performs as poorly as AUPRC of
-0.0376 compared to inductive GraphSAGE with AUPRC 0.2800; and (2) the
-set of Bitcoin transactions is a Directed Acyclic Graph (DAG), thus raw
-transaction-level cyclic transfer mining is not applicable and smurfing
-heads (AUC-ROC 0.9618) face an input-label circularity problem. We
-perform a statistical audit using 1,000 iterations of bootstrap pairs and
-talk about empirical validity threats in the context of cryptoforensic
-analysis.
+Graph neural networks (GNNs) are widely used to flag illicit cryptocurrency
+transactions, but anti-money-laundering (AML) regulation also requires every
+alert to be backed by evidence an analyst can audit. This paper presents
+TemporalAML, a framework that combines a temporal graph attention encoder,
+auxiliary supervision for two laundering typologies (peeling chains and
+smurfing), and a GNNExplainer-based pipeline that compiles each alert into a
+draft suspicious activity report (SAR). We evaluate it on the Elliptic Bitcoin
+dataset under a strictly chronological split, with decision thresholds
+calibrated only on validation data, against static, discrete-time and
+continuous-time baselines over three random seeds. In addition to detection
+accuracy, we contribute three diagnostics that bear on how such systems should
+be evaluated: a proof that the dataset's snapshot timestamps reduce
+continuous-time encodings to a constant, an audit of circularity in heuristic
+typology labels, and a quantitative fidelity test of the generated
+explanations. Together, they delimit what temporal GNNs and post hoc explainers
+can currently support in AML compliance.
 
-\keywords{Cryptocurrency Forensics, Anti-Money Laundering (AML), Temporal
-Graph Neural Networks, Continuous-Time Encodings, Explainable AI (XAI).}
+\keywords{Anti-money laundering, Cryptocurrency forensics, Temporal
+graph neural networks, Explainable AI, Elliptic dataset}
 \end{abstract}
 
-\clearpage
-
-% ---------------------------------------------------------------
-% 1. INTRODUCTION
 % ---------------------------------------------------------------
 \section{Introduction}\label{sec:intro}
 
-The decentralized cryptographic ledgers, including the most well-known one,
-i.e., the Bitcoin, provide permissionless and non-custodial peer-to-peer
-value exchange. Yet, such architectural characteristics have been used by
-organized criminals for drugs trade, ransomware threats, and sanctions
-evasion~\cite{weber2019elliptic,moser2013inquiry}. FIUs and VASPs, subject
-to BSA and FATF regulations, are required to detect transaction patterns and
-to fill out SARs with sufficient and human-readable trail of
-evidence~\cite{fincen2019guidance}.
+Permissionless ledgers such as Bitcoin allow value to move between
+pseudonymous parties without an intermediary, a property that has been
+exploited for ransomware payments, darknet trade and sanctions
+evasion~\cite{weber2019elliptic,moser2013inquiry}. Financial intelligence
+units and virtual asset service providers are therefore required to monitor
+transactions and file suspicious activity reports (SARs) that a human
+reviewer can verify~\cite{fincen2019guidance,fatf2021va}.
 
-Beyond tabular rules based heuristics, GNN methods, including Graph
-Convolutional Networks (GCN) \cite{kipf2017gcn} and GraphSAGE
-\cite{hamilton2017graphsage} models, have been widely used to leverage
-multi-hop payment graph structures~\cite{weber2019elliptic,alarab2020competence}.
-To incorporate temporal velocity, continuous-time graph models such as
-TGAT~\cite{xu2020tgat} use time encodings instead of edges, where time is
-encoded using Bochner's theorem~\cite{xu2020tgat,kazemi2019time2vec}.
+Graph neural networks (GNNs) such as GCN~\cite{kipf2017gcn} and
+GraphSAGE~\cite{hamilton2017graphsage} improve on rule-based monitoring by
+aggregating information over the payment graph~\cite{weber2019elliptic,
+alarab2020competence,elmougy2023ellipticpp}, and recent work extends them to
+directed multigraphs~\cite{egressy2024multigraph}, laundering subgraphs on
+Bitcoin~\cite{bellei2024elliptic2} and synthetic bank-transfer
+benchmarks~\cite{altman2023realistic}. In parallel, continuous-time models
+such as TGAT~\cite{xu2020tgat} and TGN~\cite{rossi2020tgn} encode the time
+elapsed between interactions with functional time encodings derived from
+Bochner's theorem~\cite{kazemi2019time2vec}. Whether these encodings help on
+public cryptocurrency benchmarks, whether typology labels mined by heuristics
+can supervise a detector, and whether post hoc explanations are faithful
+enough to support a SAR are, to our knowledge, open questions.
 
-Several crucial empirical questions remain to be answered about the
-performance, inductive biases, and practical applicability of dynamic graph
-models based on their testing against public cryptocurrencies benchmarks.
-In particular, the following questions require thorough analysis:
-
-\begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Time-Encoded vs.\ Benchmark Properties:} Does there exist
-        any discriminating power of time-encoded attentional networks in
-        public cryptocurrency benchmark where time data is encoded into
-        coarse snapshots?
-  \item \textbf{Typology Mining for Laundering Detection:} Can multiple
-        typology classifiers identify canonical laundering typologies such as
-        peeling chain, smurfing fan-out, and circular
-        transfer~\cite{moser2013inquiry,wu2021mixing}? Is there a problem of
-        label circularity due to heuristic labeling?
-  \item \textbf{Regulatory Auditability:} Are post hoc explainers able to
-        produce standard temporally consistent evidence trails which could be
-        used for SARs reporting?
-\end{itemize}
-
-To investigate the above issues, this paper presents \textbf{TemporalAML},
-an end-to-end system incorporating learnable Fourier time embeddings,
-multi-typology classifier heads, and a narrative generation SAR module
-evaluated on the public Elliptic Bitcoin dataset with strictly chronological
-data separation.
-
-\noindent\textbf{Key Contributions:}
+This paper addresses them with \textbf{TemporalAML}, an end-to-end framework
+evaluated on the Elliptic Bitcoin dataset~\cite{weber2019elliptic}. Its
+contributions are:
 
 \begin{enumerate}[leftmargin=1.5em]
-  \item \textbf{Empirical Analysis of Continuous-Time Attention Mechanisms
-        with Snapshot Data:} It is evident that all 100\% out of the 234,355
-        transaction edges in Elliptic Bitcoin are between the transactions
-        which lie within the same $\Delta t = 0$ time-step bucket. This is
-        explained mathematically how the above data structure simplifies the
-        continuous-time Fourier embedding into static bias vector, thereby
-        explaining why the model achieves AUPRC of 0.0376 on the test
-        chronological splits as compared to AUPRC of 0.2800 on static
-        GraphSAGE.
-  \item \textbf{Canonical Laundering Archetype, DAG Constraint, and
-        Implications for Analysis:} The paper reveals that there exist three
-        canonical laundering transaction graphs: peeling chain, smurfing, and
-        circular transfer. The paper demonstrates that the transaction graph
-        of Bitcoin UTXO transactions will necessarily be an acyclic graph
-        (DAG). Thus, the recall of transaction-level circular transfer heads
-        will become zero under the condition of DAG constraint. However, the
-        smurfing head AUC-ROC score remains relatively high (0.9618), mainly
-        owing to circular-label features.
-  \item \textbf{Pipeline for SAR Report Generation:} Localized GNNExplainer
-        is applied to causally constructed two-hop neighborhood subgraphs for
-        selecting explaining subgraph edges. Additionally, the pipeline
-        includes FinCEN-compliant SAR reports generation in JSON format.
-  \item \textbf{Statistical Audit for Significance:} Paired bootstrap test
-        is used to determine a 95\% confidence interval for the performance
-        difference for seven architecture comparisons.
+  \item \textbf{A detection-to-report framework.} A temporal attention
+        encoder shared by an illicit-activity head and two typology heads,
+        together with an explainer that operates on exactly the causal
+        computation graph the model used at inference and compiles the result
+        into a structured SAR draft (Sect.~\ref{sec:methodology}).
+  \item \textbf{A leakage-free evaluation protocol.} Chronological splits,
+        thresholds frozen on validation data, three seeds for the attention
+        models, and paired bootstrap confidence intervals
+        (Sect.~\ref{sec:experiments}).
+  \item \textbf{Three evaluation diagnostics.} (i) Every Elliptic edge joins
+        transactions in the same time step, which provably collapses
+        continuous-time encodings to a constant; (ii) heuristic smurfing
+        labels can be recovered from node features alone and do not
+        indicate illicit activity; (iii) explanation fidelity, measured
+        against a random baseline (Sects.~\ref{sec:experiments}
+        and~\ref{sec:discussion}).
 \end{enumerate}
 
-% ---------------------------------------------------------------
-% 2. RELATED WORK
 % ---------------------------------------------------------------
 \section{Related Work}\label{sec:related}
 
-\subsection{Graph Neural Networks for Financial Forensics}
+\paragraph{GNNs for cryptocurrency forensics.}
+Weber et al.~\cite{weber2019elliptic} released the Elliptic dataset and found
+that random forests on node features rival a two-layer GCN. Alarab et
+al.~\cite{alarab2020competence} studied GCN variants under severe class
+imbalance, and Elmougy and Liu~\cite{elmougy2023ellipticpp} extended the data
+with wallet-level features (Elliptic++). Bellei et al.~\cite{bellei2024elliptic2}
+reframed laundering detection as subgraph classification, and Egressy et
+al.~\cite{egressy2024multigraph} proved that GNNs with port numbering, ego IDs
+and reverse message passing can detect any directed subgraph pattern, reporting
+gains on the synthetic AML data of Altman et al.~\cite{altman2023realistic}.
+EvolveGCN~\cite{pareja2020evolvegcn} evolves GCN weights across discrete
+snapshots with a recurrent network.
 
-Weber et al.~\cite{weber2019elliptic} created the Elliptic Bitcoin dataset,
-comparing GCN and static baselines. Their findings included that regular
-tabular ML models, for example, random forests, would likely perform better
-in comparison to the 2-layer GCN because of local node features. Alarab et
-al.~\cite{alarab2020competence} compared different static graph attention GAT
-models. They have found that static topological message passing would suffer
-a lot in conditions of extreme class imbalance ($\sim 2.2\%$ illegal
-transactions). Discrete-time dynamic architectures, like
-EvolveGCN~\cite{pareja2020evolvegcn}, tune GNN parameters during snapshots'
-sequence using RNNs but they are still limited by discretized snapshots'
-boundaries.
+\paragraph{Temporal graph networks.}
+JODIE~\cite{kumar2019jodie}, TGAT~\cite{xu2020tgat}, TGN~\cite{rossi2020tgn}
+and CAWN~\cite{wang2021cawn} learn from timestamped interaction streams. TGAT
+introduced the functional encoding
+$\Phi(\Delta t) \propto [\cos(\omega_k \Delta t), \sin(\omega_k \Delta t)]_k$
+with learnable frequencies, building on the same idea as
+Time2Vec~\cite{kazemi2019time2vec}. GraphMixer~\cite{cong2023graphmixer} showed
+that a fixed, non-learnable encoding is sufficient on standard link-prediction
+benchmarks, and recent benchmark work stresses that evaluation design can
+dominate architectural differences~\cite{huang2023tgb}.
 
-\subsection{Continuous-Time Encodings and Harmonic Projections}
+\paragraph{How TemporalAML differs from TGAT.}
+TemporalAML does \emph{not} claim a new time encoding: its encoder follows
+TGAT, and we compare it directly with a fixed-frequency variant in the spirit
+of GraphMixer. Table~\ref{tab:novelty} summarises the differences. TGAT and
+TGN are trained for link prediction or a single node label on interaction
+streams. TemporalAML adds (a) multi-task supervision with laundering-typology
+heads, (b) explanations computed on the identical sampled computation graph
+used at inference and compiled into SAR drafts, and (c) an evaluation protocol
+that tests whether the temporal component carries signal at all, a question
+TGAT's benchmarks did not raise because their timestamps are fine-grained.
 
-Models of continuous-time dynamic graphs assume that time is a continuous
-variable. TGAT~\cite{xu2020tgat} maps time interval differences $\Delta t$
-into continuous vector space with help of sinusoidal harmonics based on
-Bochner's theorem. At the same moment, Time2Vec~\cite{kazemi2019time2vec}
-showed that frequency $\omega$ and phase $\phi$ parameterizations allow to
-optimize by gradients any periodic or non-periodic temporal arrival kernels.
-Although continuous-time models show good results when dealing with stream
-interaction networks (Reddit, Wikipedia~\cite{rossi2020tgn}), little is
-known about their effectiveness in processing financial coarse grained data.
+\begin{table}[t]
+\centering
+\caption{Positioning of TemporalAML relative to representative temporal GNNs.}
+\label{tab:novelty}
+\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Model & Time enc. & Supervision & Explanation & Domain \\
+\midrule
+TGAT~\cite{xu2020tgat}          & learnable Fourier & link / node & none          & interactions \\
+TGN~\cite{rossi2020tgn}         & learnable + mem. & link / node & none         & interactions \\
+GraphMixer~\cite{cong2023graphmixer} & fixed Fourier & link        & none          & interactions \\
+\textbf{TemporalAML}            & learn. or fixed & illicit + typologies & GNNExpl.\ $\to$ SAR & AML \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
-\subsection{Cryptocurrency Laundering Typologies}
+\paragraph{Explainability for compliance.}
+GNNExplainer~\cite{ying2019gnnexplainer} and PGExplainer~\cite{luo2020pgexplainer}
+learn soft masks over edges and features. Attention weights are not reliable
+explanations~\cite{jain2019attention}, and explanations must be validated
+quantitatively, typically by fidelity under removal of the selected
+elements~\cite{yuan2023xaisurvey,agarwal2023graphxai}. Prior AML studies rarely
+report such fidelity, which motivates Sect.~\ref{sec:fidelity}.
 
-Financial forensics literature divides money laundering activities by
-distinct structural typologies~\cite{moser2013inquiry}. Peeling chain
-includes transaction chain where the transaction peels of illicit payment but
-leaves majority as change going to other addresses. Smurfing (structuring)
-implies spreading large amount of money to dozens of intermediary addresses
-(fan-out) or aggregating of fragmented payments (fan-in) in order to evade
-reporting limits. Circular mixing attempts to confuse origins using multi-hops
-loop cycles~\cite{wu2021mixing}.
-
-\subsection{Explainable Graph AI for Regulatory Compliance}
-
-Regulatory requirements include mandatory explainability of
-decisions~\cite{fincen2019guidance}. GNNExplainer~\cite{ying2019gnnexplainer}
-uses maximization of mutual information with model's predictions to optimize
-edges and features masking. Jain and Wallace~\cite{jain2019attention} proved
-that internal attention weights don't correspond to model's explanations.
-Thus, optimization for localized causal subgraph is needed in order to have
-an adequate legally justified audit trail.
-
-% ---------------------------------------------------------------
-% 3. METHODOLOGY
 % ---------------------------------------------------------------
 \section{Methodology}\label{sec:methodology}
 
-\subsection{Chronological Graph Formulation and Zero-Leakage Splitting}
+\subsection{Data and Chronological Splitting}\label{sec:data}
 
-Let $G = (V, E, X, t)$ represent the directed transaction graph, where $V$
-is the set of $N = 203{,}769$ transaction vertices, $E$ is the set of
-$234{,}355$ directed payment edges, $X \in \mathbb{R}^{N \times 165}$ is the
-node feature matrix, and $t \in \{1, \ldots, 49\}^N$ denotes transaction
-observation time steps.
+The Elliptic dataset~\cite{weber2019elliptic} is a directed graph
+$G=(V,E,X,t)$ of $|V|=203{,}769$ Bitcoin transactions and $|E|=234{,}355$
+payment flows, with $X\in\mathbb{R}^{|V|\times 165}$ and time steps
+$t\in\{1,\dots,49\}$, each spanning about two weeks. The 165 features are
+\emph{anonymised} by the data provider: only their grouping is published, as
+93 local transaction features and 72 features aggregated over one-hop
+neighbours. We therefore refer to them as \textsf{Local\_$k$} and
+\textsf{Aggregated\_$k$} and attach no semantic meaning to any of them. The
+features are used as released, already standardised by the provider; we apply
+no further scaling, so no statistic is estimated from test data.
 
-To prevent temporal lookahead leakage, we partition the dataset strictly
-chronologically:
+Table~\ref{tab:splits} gives the chronological split. Because every edge
+connects two transactions in the same time step (Sect.~\ref{sec:dt0}), no edge
+crosses a split boundary: test transactions are unseen at training time, both
+as nodes and as neighbours, so the setting is inductive by construction.
 
-\begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Training Partition ($V_{\text{train}}$):} $t \le 34$
-        ($N_{\text{train}} = 143{,}551$). All feature scaling parameters
-        (mean $\mu$, standard deviation $\sigma$) are fitted exclusively on
-        this split.
-  \item \textbf{Validation Partition ($V_{\text{val}}$):} $35 \le t \le 40$
-        ($N_{\text{val}} = 34{,}144$). Used strictly for early stopping and
-        threshold freezing ($\tau^*$).
-  \item \textbf{Inductive Test Partition ($V_{\text{test}}$):}
-        $41 \le t \le 49$ ($N_{\text{test}} = 26{,}074$, containing 9,973
-        labeled transactions: 524 illicit, 9,449 licit).
-\end{itemize}
-
-\begin{figure}[htbp]
+\begin{table}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{Figures/fig1_temporal_graph.png}
-\caption{Example of a time-graph $G = (V, E, X, T)$ is shown. Nodes $v_i$
-are labeled by the respective time-step $t$. The directed edges illustrate
-the movement of funds in UTXO, where $\Delta t$ represents the time
-difference between the connected transactions. The graphical representation
-includes blue nodes for legitimate activity, and red nodes for illegitimate
-activity.}
-\label{fig:temporal_graph}
-\end{figure}
-
-\subsection{Learnable Fourier Time Encoding and Temporal Attention}
-
-Deviating from the fixed sinusoidal harmonics used in~\cite{xu2020tgat}, we
-design a learnable continuous Fourier time encoder based on Bochner's
-Theorem~\cite{xu2020tgat,kazemi2019time2vec}:
-
-\begin{equation}\label{eq:fourier_encoding}
-\Phi(\Delta t) = \sqrt{\frac{2}{d_T}}
-  \left[\cos(\boldsymbol{\omega}\,\Delta t) \;\|\;
-        \sin(\boldsymbol{\omega}\,\Delta t)\right]
-\end{equation}
-
-where $\Delta t = |t_{\text{target}} - t_{\text{edge}}| \ge 0$, $d_T = 64$
-is the temporal embedding size, and $\boldsymbol{\omega} \in
-\mathbb{R}^{d_T/2}$ is a vector of learnable frequencies drawn from
-$\mathcal{N}(0, 0.1^2)$. Given the node features $h_i(t)$ and the temporal
-neighbors $h_j(t_j)$ obtained by the causal sampler ($t_j \le t_i$), the
-query, key, and value vectors are defined as follows:
-
-\begin{align}
-  \mathbf{q}_i &= \mathbf{W}_Q\,[h_i(t) \,\|\, \Phi(0)]         \label{eq:query}\\
-  \mathbf{k}_j &= \mathbf{W}_K\,[h_j(t_j) \,\|\, \Phi(t - t_j)] \label{eq:key}\\
-  \mathbf{v}_j &= \mathbf{W}_V\,[h_j(t_j) \,\|\, \Phi(t - t_j)] \label{eq:value}
-\end{align}
-
-The attention weights $\alpha_{ij}$ are then calculated in the neighborhood
-$\mathcal{N}(i)$ through the multi-head dot product attention and the
-feed-forward projection.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.88\textwidth]{Figures/fig2_fourier_encoder.png}
-\caption{Learnable Fourier Time Encoding Architecture. The time interval
-$\Delta t$ is weighted by trainable frequency factors $\boldsymbol{\omega}$
-and summed with trainable phase terms $\boldsymbol{\phi}$, and the respective
-products are transformed via cosines and sines functions, respectively. The
-outputs are then concatenated and normalized to produce a temporal embedding
-vector $\Phi(\Delta t)$ of 128 dimensions.}
-\label{fig:fourier_encoder}
-\end{figure}
-
-\subsection{Multi-Typology Topological Supervision}
-
-To investigate whether multi-task supervision mitigates illicit class
-sparsity, we formulate three dedicated topological classification heads
-branching from a shared 2-layer TGAT backbone ($165 \to 128 \to 128$):
-
-\begin{enumerate}[leftmargin=1.5em]
-  \item \textbf{Primary Illicit Head ($y_{\text{illicit}}$):} Predicts
-        ground-truth regulatory entity labels from the Elliptic dataset using
-        weighted binary cross-entropy (WBCE).
-  \item \textbf{Layering Peeling Chain Head ($y_{\text{lay}}$):} Detection
-        of transactions hidden in directed peeling chains. The labels are
-        obtained via directed topological sort under the following
-        restrictions: length of the path $\ge 4$; maximum fanout of the
-        intermediary node $\le 3$; in-degree of the intermediary $\ge 1$;
-        out-degree of the intermediary $\ge 1$.
-  \item \textbf{Smurfing Structuring Head ($y_{\text{smurf}}$):} Identifies
-        dispersion or aggregation hubs, mined via degree thresholding
-        (in-degree $\ge 10$ $\vee$ out-degree $\ge 10$) within consecutive
-        time steps.
-  \item \textbf{Circular Transfer Head ($y_{\text{circ}}$):} Intended to
-        identify directed transaction cycles via Tarjan's Strongly Connected
-        Components (SCC).
-\end{enumerate}
-
-\subsection{Causal Subgraph Extraction and Automated SAR Generation}
-
-In case of marked transactions as unlawful ($p_{\text{illicit}} \ge \tau^*$),
-we apply localized edge masking $\mathbf{M} \in [0, 1]^{|\mathcal{E}_{\text{sub}}|}$
-on the 2-hop causal computation graph $\mathcal{G}_{\text{sub}}$ with
-maximization of the mutual information:
-
-\begin{equation}\label{eq:gnnexplainer}
-\max_{\mathbf{M}}\;
-  -\sum_{c \in \{0,1\}} \hat{y}_c \log P\!\left(Y{=}c \mid
-  \mathcal{G}_{\text{sub}} \odot \sigma(\mathbf{M})\right)
-  - \lambda_1\|\sigma(\mathbf{M})\|_1
-  - \lambda_2\,\mathcal{H}(\sigma(\mathbf{M}))
-\end{equation}
-
-Here, $\mathcal{H}(\cdot)$ refers to the element-wise entropy operation that
-encourages the mask to choose binary values from $\{0, 1\}$. The $k = 10$
-best edges are selected, arranged chronologically, and converted into FinCEN
-SAR narrative text in JSON format based on metadata from the transactions.
-
-% ---------------------------------------------------------------
-% 4. EXPERIMENTAL EVALUATION
-% ---------------------------------------------------------------
-\section{Experimental Evaluation}\label{sec:experiments}
-
-\subsection{Experimental Setup and Baseline Models}
-
-We test seven different architectures on the same chronological data subset,
-namely $t \in [41, 49]$:
-
-\begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Rule-Based Heuristic:} Flags transactions exceeding 90th
-        percentile volume and local transaction frequency.
-  \item \textbf{GCN (2-layer):} Standard static Graph Convolutional Network
-        \cite{kipf2017gcn} with 128 hidden units.
-  \item \textbf{GraphSAGE (2-layer):} Inductive mean-aggregator GNN
-        \cite{hamilton2017graphsage} with 128 hidden units.
-  \item \textbf{LSTM-GNN:} Hybrid model combining GCN spatial aggregation
-        with an LSTM temporal sequence layer~\cite{pareja2020evolvegcn}.
-  \item \textbf{Static-TGAT:} TGAT with fixed geometric sinusoidal
-        frequencies~\cite{xu2020tgat}.
-  \item \textbf{TemporalAML (Ablation: No Time):} TemporalAML backbone with
-        temporal encodings disabled (mean-pooling).
-  \item \textbf{TemporalAML (Learnable Fourier):} Full proposed model with
-        trainable frequencies $\boldsymbol{\omega}$.
-\end{itemize}
-
-\noindent\textbf{Optimal Decision Threshold Calibration:} In the event that
-the imbalance in classes is significant and leads to poor performance of the
-threshold $\tau = 0.50$, the threshold calibration uses only the training set
-($t \in [35, 40]$). The labels from the testing set are not available at the
-time of threshold calibration.
-
-\subsection{Overall Illicit Detection Performance}
-
-The empirical results of the multi-metric test have been shown in
-Table~\ref{tab:benchmark_results}. It is apparent from the empirical results
-that the static GNN models are far superior to the temporal attention models
-when it comes to detecting fraudulent activities. Inductive GraphSAGE scores
-an AUPRC of 0.2800, followed by LSTM-GNN (0.1265) and GCN (0.1231). On the
-other hand, TemporalAML scores an AUPRC of 0.0376.
-
-\begin{figure}[h!]
-\centering
-\includegraphics[width=\textwidth]{Figures/fig3_auprc_comparison.png}
-\caption{A comparison is provided between the Area Under the
-Precision-Recall Curve (AUPRC) of the baseline graph models and TemporalAML
-on the Elliptic chronological test set ($t \in [41, 49]$). The AUPRC metric
-incorporates the cost of false positives in light of the 2.2\% illicit
-activity prevalence rate.}
-\label{fig:auprc_comparison}
-\end{figure}
-
-\begin{table}[htbp]
-\centering
-\caption{Comprehensive benchmark evaluation on the Elliptic chronological
-test split ($t \in [41, 49]$).}
-\label{tab:benchmark_results}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccc}
+\caption{Chronological split of the Elliptic dataset. Labelled counts exclude
+the unknown class.}
+\label{tab:splits}
+\begin{tabular}{@{}lrrrrl@{}}
 \toprule
-\textbf{Model Architecture}
-  & \textbf{F1 ($\tau{=}0.50$)}
-  & \textbf{F1 ($\tau^*$~Val)}
-  & \textbf{Precision}
-  & \textbf{Recall}
-  & \textbf{AUC-ROC}
-  & \textbf{AUPRC} \\
+Split & Time steps & Transactions & Labelled & Illicit & Role \\
 \midrule
-Rule-Based Heuristic                & 0.1213 & 0.1213 & 0.0651 & 0.8874 & 0.6539 & 0.0754 \\
-GCN (2-layer)                       & 0.1869 & 0.1869 & 0.1050 & 0.8492 & 0.7774 & 0.1231 \\
-GraphSAGE (2-layer)                 & 0.1729 & 0.1729 & 0.0967 & 0.8187 & 0.7958 & 0.2800 \\
-LSTM-GNN (GCN+LSTM)                 & 0.2254 & 0.2254 & 0.1503 & 0.4504 & 0.7573 & 0.1265 \\
-Static-TGAT (Fixed Fourier)         & 0.0366 & 0.0366 & 0.0209 & 0.1469 & 0.3532 & 0.0383 \\
-TemporalAML (Ablation: No Time)     & 0.0366 & 0.0366 & 0.0236 & 0.0821 & 0.2983 & 0.0383 \\
-TemporalAML (Learnable Fourier)     & 0.0350 & 0.0350 & 0.0208 & 0.1107 & 0.3575 & 0.0376 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\subsection{Statistical Significance Audit}
-
-In order to rigorously evaluate whether there is a statistical significance
-to the performance difference between Learnable Fourier embeddings and Fixed
-Sinusoidal embeddings, we performed a paired bootstrap test using 1,000
-resampled test splits:
-
-\begin{itemize}[leftmargin=1.5em]
-  \item Observed $\Delta\text{F1} = \text{F1(TemporalAML)} -
-        \text{F1(Static-TGAT)} = -0.0016$.
-  \item Mean Bootstrap $\Delta\text{F1} = -0.0016$ with standard deviation
-        $\sigma = 0.0029$.
-  \item Empirical 95\% Confidence Interval: $[-0.0072,\;+0.0043]$.
-  \item Empirical $p$-value ($H_0 : \Delta\text{F1} \le 0$): $p = 0.7010$.
-\end{itemize}
-
-Since the 95\% confidence interval contains zero, it implies that there is no
-statistical significance in the performance of the two encodings on the
-benchmark.
-
-\subsection{Typology Sensitivity and the Label Circularity Threat}
-
-Table~\ref{tab:typology_results} presents results for the specialized
-typology heads.
-
-\begin{table}[htbp]
-\centering
-\caption{TemporalAML typology head performance on test split.}
-\label{tab:typology_results}
-\begin{tabular}{lccccc}
-\toprule
-\textbf{Typology Head}
-  & \textbf{F1}
-  & \textbf{Precision}
-  & \textbf{Recall}
-  & \textbf{AUC-ROC}
-  & \textbf{AUPRC} \\
-\midrule
-Circular Transfer    & 0.0000 & 0.0000 & 0.0000 & 0.5000 & 0.0000 \\
-Layering Chain       & 0.3856 & 0.8086 & 0.2532 & 0.5772 & 0.7996 \\
-Smurfing Structuring & 0.4089 & 0.2648 & 0.8973 & 0.9618 & 0.5519 \\
+Train      & 1--34  & 136{,}265 & 29{,}894 & 3{,}462 & fit model parameters \\
+Validation & 35--40 &  25{,}338 &  6{,}697 &    559  & early stopping, threshold $\tau^*$ \\
+Test       & 41--49 &  42{,}166 &  9{,}973 &    524  & reported once \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent\textbf{Circular Transfer Collapse:} The circular head scored 0 F1
-and 0 recall on the test set. A topological inspection of the Elliptic graph
-proves that raw Bitcoin transaction graphs are based on UTXO rules: an
-unspent output cannot be spent before creation and thus directed cycles are
-impossible at the transaction level. Without address-level clustering of
-entities, transaction-level cycles do not exist ($y_{\text{circ}} = 0$ for
-all nodes).
-
-\noindent\textbf{Layering Peeling Chains:} The layering head performed with
-an AUC-ROC of 0.5772 and AUPRC of 0.7996, exhibiting high precision (0.8086),
-which signifies a moderate ability to detect directed peeling paths.
-
-\noindent\textbf{Smurfing Structuring \& Label Circularity:} The smurfing
-head produced an apparent AUC-ROC of 0.9618 and a recall of 0.8973. However,
-a closer look shows a severe problem of label circularity: the
-heuristics-based labeling rule used degree $\ge 10$ as the criterion for
-defining smurfing, whereas the transaction degree and transaction count
-features are part of the input matrix directly. In other words, the head
-learned a simple threshold over the input features.
-
-\subsection{Explainability and Automated SAR Generation}
-
-Figure~\ref{fig:gnnexplainer_attribution} shows the top 10 GNNExplainer
-attributions to the features for suspect transaction \#12688662
-($p_{\text{illicit}} = 0.874$). The main driver is the sum of the number of
-1-hop transactions (attributed weight $= +0.412$), representing the high
-connectivity in the neighbourhood resulting from peeling-chain layering.
-Transaction fee ($+0.328$) and number of inputs ($+0.245$) come second and
-third respectively, which capture the high cost associated with transaction
-fees as well as the aggregating nature of FATF Stage-2 dispersal through
-multiple inputs. Neighborhood features such as the number of 2-hop
-transactions and BTC volume have medium attribution levels while coinbase and
-fee per input have low attributions.
-
-\begin{figure}[h!]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{Figures/fig4_gnnexplainer_attribution.png}
-\caption{The weights assigned to the top 10 feature attributes according to
-GNNExplainer for suspect transaction \#12688662 ($p_{\text{illicit}} =
-0.874$). The top-10 feature attributes have been ranked according to their
-attribution weight, with colors denoting the magnitude of the feature
-attribute (with red being the high-value attribute and blue the low-value
-one).}
-\label{fig:gnnexplainer_attribution}
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth, font=\small,
+  tx/.style={circle, draw, thick, minimum size=7mm, inner sep=0pt},
+  lic/.style={tx, fill=blue!12, draw=blue!60!black},
+  ill/.style={tx, fill=red!15, draw=red!70!black},
+  unk/.style={tx, fill=gray!12, draw=gray!70},
+  tstep/.style={draw=gray!60, rounded corners, dashed, inner sep=6pt}]
+  \node[lic] (a) at (0,0.9) {$v_1$};
+  \node[ill] (b) at (1.8,0.9) {$v_2$};
+  \node[ill] (c) at (3.6,0.9) {$v_3$};
+  \node[unk] (d) at (1.8,-0.4) {$v_4$};
+  \draw[->, thick] (a) -- node[above]{\scriptsize $\Delta t{=}0$} (b);
+  \draw[->, thick, red!70!black] (b) -- node[above]{\scriptsize $\Delta t{=}0$} (c);
+  \draw[->, thick] (a) -- node[below left=-2pt]{\scriptsize $\Delta t{=}0$} (d);
+  \node[tstep, fit=(a)(b)(c)(d), label={[font=\small]above:time step $k$}] (s1) {};
+  \node[lic] (e) at (6.3,0.9) {$v_5$};
+  \node[unk] (f) at (8.1,0.9) {$v_6$};
+  \node[lic] (g) at (7.2,-0.4) {$v_7$};
+  \draw[->, thick] (e) -- node[above]{\scriptsize $\Delta t{=}0$} (f);
+  \draw[->, thick] (e) -- node[below left=-2pt]{\scriptsize $\Delta t{=}0$} (g);
+  \node[tstep, fit=(e)(f)(g), label={[font=\small]above:time step $k{+}1$}] (s2) {};
+  \draw[->, gray, very thick, dotted] (s1.east) -- node[above, font=\scriptsize, align=center]{no edge\\crosses steps} (s2.west);
+  \node[lic, minimum size=4mm, label=right:licit] at (0.2,-1.6) {};
+  \node[ill, minimum size=4mm, label=right:illicit] at (2.0,-1.6) {};
+  \node[unk, minimum size=4mm, label=right:unknown] at (3.8,-1.6) {};
+\end{tikzpicture}}
+\caption{Structure of the Elliptic transaction graph. Each transaction belongs
+to one two-week time step, and all 234,355 payment edges join transactions in
+the same step, so the time gap $\Delta t$ on every edge is zero.}
+\label{fig:temporal_graph}
 \end{figure}
 
-% ---------------------------------------------------------------
-% 5. DISCUSSION
-% ---------------------------------------------------------------
-\section{Discussion, Structural Realities \& Limitations}
-\label{sec:discussion}
+\subsection{Temporal Attention Encoder}\label{sec:encoder}
 
-\subsection{The $\Delta t = 0$ Structural Phenomenon on the Elliptic
-Benchmark}
-
-Our investigation explains why continuous-time dynamic graph attention failed
-to match static GNNs. In continuous interaction networks like social networks
-or user-item bipartite networks, edges are described by precise time stamps
-where $\Delta t = |t_i - t_j| > 0$. In contrast, in the Elliptic benchmark,
-the 234,355 edges are constructed exclusively between transactions
-co-occurring within the same 2-week time step:
-
-\begin{equation}\label{eq:delta_t_zero}
-\Delta t = 0,\qquad \forall\,(u,v) \in E
+Following TGAT~\cite{xu2020tgat}, the time gap between a target transaction
+$i$ and a neighbour $j$ is encoded as
+\begin{equation}\label{eq:fourier_encoding}
+\Phi(\Delta t) = \sqrt{2/d_T}\,
+  \bigl[\cos(\boldsymbol{\omega}\,\Delta t)\,\|\,\sin(\boldsymbol{\omega}\,\Delta t)\bigr],
+  \qquad \Delta t = t_i - t_j \ge 0,
 \end{equation}
-
-Substituting $\Delta t = 0$ into Equation~(\ref{eq:fourier_encoding})
-yields:
-
-\begin{equation}\label{eq:phi_zero}
-\Phi(0) = \sqrt{\frac{2}{d_T}}\;
-  \bigl[\underbrace{1,\dots,1}_{d_T/2},\;
-        \underbrace{0,\dots,0}_{d_T/2}\bigr]
+with $d_T=64$ and frequencies $\boldsymbol{\omega}\in\mathbb{R}^{d_T/2}$
+initialised from $\mathcal{N}(0,0.1^2)$ and learned (Fig.~\ref{fig:fourier_encoder}).
+For each target, a causal sampler draws up to 20 incoming neighbours with
+$t_j \le t_i$, most recent first. Queries, keys and values are
+\begin{equation}\label{eq:qkv}
+\mathbf{q}_i = \mathbf{W}_Q[h_i \,\|\, \Phi(0)],\quad
+\mathbf{k}_j = \mathbf{W}_K[h_j \,\|\, \Phi(t_i - t_j)],\quad
+\mathbf{v}_j = \mathbf{W}_V[h_j \,\|\, \Phi(t_i - t_j)],
 \end{equation}
+followed by four-head scaled dot-product attention, a residual connection and
+layer normalisation. Two layers map the 165 input features to a
+128-dimensional embedding. Two controlled variants isolate the time encoding:
+\emph{Fixed Fourier} uses non-learnable, geometrically spaced frequencies
+(as in GraphMixer~\cite{cong2023graphmixer}), and \emph{No Time} replaces
+attention with mean pooling over the same sampled neighbours and drops
+$\Phi$ altogether.
 
-The temporal representation $\Phi(\Delta t)$ is completely invariant across
-all edges. Furthermore, the gradient of the loss with respect to frequency
-parameter $\omega_k$ evaluates to:
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, node distance=4mm and 6mm,
+  box/.style={draw, rounded corners, thick, align=center, minimum height=8mm, inner sep=4pt},
+  learn/.style={box, fill=orange!15, draw=orange!70!black},
+  op/.style={box, fill=blue!8, draw=blue!50!black},
+  res/.style={box, fill=green!10, draw=green!50!black}]
+  \node[op] (dt) {$\Delta t = t_i - t_j$};
+  \node[learn, below=of dt] (w) {$\boldsymbol{\omega}\,\Delta t$\\ \scriptsize learnable $\boldsymbol{\omega}\in\mathbb{R}^{d_T/2}$};
+  \node[op, below left=of w] (cos) {$\cos(\boldsymbol{\omega}\,\Delta t)$};
+  \node[op, below right=of w] (sin) {$\sin(\boldsymbol{\omega}\,\Delta t)$};
+  \node[res, below=12mm of w] (phi) {$\Phi(\Delta t)=\sqrt{2/d_T}\,[\cos\,\|\,\sin]\in\mathbb{R}^{d_T}$};
+  \draw[->, thick] (dt) -- (w);
+  \draw[->, thick] (w) -| (cos);
+  \draw[->, thick] (w) -| (sin);
+  \draw[->, thick] (cos) |- (phi);
+  \draw[->, thick] (sin) |- (phi);
+  \node[box, draw=red!70!black, fill=red!5, below=5mm of phi, text width=7cm, font=\scriptsize] (z)
+    {On Elliptic, $\Delta t=0$ for every edge, so $\Phi(0)=\sqrt{2/d_T}\,[\mathbf{1}\,\|\,\mathbf{0}]$
+     is a constant and $\partial\Phi/\partial\boldsymbol{\omega}=\mathbf{0}$ (Sect.~\ref{sec:dt0}).};
+\end{tikzpicture}
+\caption{Learnable Fourier time encoding ($d_T=64$). The time gap is scaled by
+learnable frequencies, passed through cosine and sine, concatenated and
+normalised.}
+\label{fig:fourier_encoder}
+\end{figure}
 
-\begin{equation}\label{eq:grad_omega}
-\frac{\partial\mathcal{L}}{\partial\omega_k}
-  = \frac{\partial\mathcal{L}}{\partial\Phi}
-    \cdot\bigl(-\Delta t\,\sin(\omega_k\,\Delta t)\bigr)
-  = \mathbf{0}
-\end{equation}
+\subsection{Typology Label Generation}\label{sec:labels}
 
-Due to the identical zero values of frequency gradients for all edges, the
-Fourier encoder becomes incapable of tuning the spectrum accordingly. Thus,
-the temporal attention network turns into the classical attention network with
-unnecessary parameters, and that is why the static GraphSAGE (AUPRC 0.2800)
-significantly outperforms the TemporalAML (AUPRC 0.0376).
-
-\subsection{Threats to Validity and Limitations}
-
+Ground truth for laundering typologies does not exist in Elliptic, so the
+auxiliary labels are mined from graph structure alone; illicit labels are
+never used to produce them.
 \begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Absence of Quantitative Fidelity Audits:} While GNNExplainer
-        produces qualitative subgraphs, quantitative fidelity metrics
-        ($\Delta\text{F1}$ under edge ablation), subgraph sparsity curves,
-        and blind reviews by certified AML compliance officers have not yet
-        been completed.
-  \item \textbf{UTXO Ledger Constraints:} Evaluating cyclic money laundering
-        at the transaction level is fundamentally flawed due to Bitcoin's DAG
-        ledger design. Future work must incorporate off-chain address
-        clustering (e.g., multi-input heuristics) to construct entity-level
-        graphs where cycles are possible.
-  \item \textbf{Benchmark Discretization Bias:} Public cryptocurrency
-        benchmarks that discretize time into multi-week intervals destroy the
-        continuous velocity signals required by continuous-time GNNs.
+  \item \textbf{Layering (peeling chain), $y_{\text{lay}}$.} Keep edge $(u,v)$
+        if $\text{out-deg}(u)\le 3$ (a peel splits into a small payment and a
+        change output~\cite{meiklejohn2013fistful,moser2013inquiry}) and
+        $t_v \ge t_u$. A transaction is labelled positive if it is an
+        intermediary (in- and out-degree $\ge 1$) on a directed path of at
+        least four such edges, found by dynamic programming over a topological
+        order. Prevalence: 45.6\%, 38.6\% and 33.2\% of train, validation and
+        test transactions.
+  \item \textbf{Smurfing (structuring), $y_{\text{smurf}}$.} A transaction is
+        positive if its in-degree or out-degree within a window of two
+        consecutive time steps is at least 10 (fan-in aggregation or fan-out
+        dispersal). Prevalence: 1.3\% in every split.
+  \item \textbf{Circular transfer.} Directed cycles were searched with Tarjan's
+        strongly connected components algorithm. None exist: an unspent
+        output must be created before it is spent, so the transaction graph is
+        acyclic, so the cycle-based mixing patterns described for address-level
+        graphs~\cite{wu2021mixing} cannot occur, and the circular head was removed.
 \end{itemize}
 
+\subsection{Training and Threshold Calibration}\label{sec:training}
+
+The three heads (each Linear--ReLU--Dropout--Linear) share the encoder and are
+trained jointly with the unweighted sum of focal losses~\cite{lin2017focal}
+($\gamma=2$, $\alpha=0.75$), using Adam (learning rate $10^{-3}$, batch 1024)
+for 15 epochs. The checkpoint with the best mean validation F1 is kept. Static
+baselines use class-weighted cross-entropy for up to 25 epochs, with early
+stopping (patience 8) on validation F1.
+
+Because illicit transactions are rare, a 0.5 threshold is arbitrary. For each
+model we select $\tau^*$ maximising F1 on the \emph{validation} split, over 91
+evenly spaced values in $[0.05, 0.95]$, then freeze it before the test split is
+scored. Test labels are never seen during calibration. We also report
+threshold-free AUC-ROC and AUPRC; AUPRC is the primary metric because it
+reflects performance on the minority class~\cite{davis2006prroc}.
+
+\subsection{Explanation and SAR Generation}\label{sec:sar}
+
+For a transaction flagged as illicit ($p_{\text{illicit}}\ge\tau^*$), we
+optimise soft masks $\mathbf{M}$ over its one-hop and two-hop sampled edges
+and its own features, with the trained model frozen:
+\begin{equation}\label{eq:gnnexplainer}
+\min_{\mathbf{M}}\;
+  -\log p_{\text{illicit}}\!\left(\mathcal{G}_{\text{sub}} \odot \sigma(\mathbf{M})\right)
+  + \lambda_1\|\sigma(\mathbf{M})\|_1
+  + \lambda_2\,\mathcal{H}(\sigma(\mathbf{M})),
+\end{equation}
+where $\mathcal{H}$ is the element-wise binary entropy, which pushes mask
+values towards 0 or 1 ($\lambda_1=0.005$, $\lambda_2=0.1$, 40 Adam steps).
+Because the masks gate the attention weights of the \emph{same} sampled
+neighbourhood used at inference, the explanation refers to evidence the model
+actually saw. The highest-scoring edges, ordered chronologically, and the
+highest-scoring features are written to a JSON SAR draft (transaction ID, time
+step, head probabilities, evidence edges and a templated narrative) intended
+for analyst review, not automatic filing.
+
+\paragraph{Fidelity.}\label{sec:fidelity_def}
+Following~\cite{yuan2023xaisurvey,agarwal2023graphxai}, for a selected set $S$
+we measure $\text{Fid}^{+}=p(\mathcal{G})-p(\mathcal{G}\setminus S)$, the
+drop when the selection is removed (necessity), and
+$\text{Fid}^{-}=p(\mathcal{G})-p(S)$, the drop when only the selection is kept
+(sufficiency). A faithful explanation has high $\text{Fid}^{+}$ and low
+$\text{Fid}^{-}$, and both must be compared with a random selection of the
+same size. Removed features are replaced by their training-set mean.
+
 % ---------------------------------------------------------------
-% 6. CONCLUSION
+\section{Experimental Evaluation}\label{sec:experiments}
+
+\subsection{Baselines}
+
+All models are trained on the same split and scored on the same 9,973
+labelled test transactions: a \emph{rule-based heuristic} flagging
+transactions above the 90th percentile of volume and local frequency;
+two-layer \emph{GCN}~\cite{kipf2017gcn} and \emph{GraphSAGE}~\cite{hamilton2017graphsage}
+(128 hidden units); an \emph{LSTM-GNN} combining GCN aggregation with an LSTM
+over time~\cite{pareja2020evolvegcn}; and the three attention variants of
+Sect.~\ref{sec:encoder}.
+
+\subsection{Illicit Transaction Detection}
+
+Table~\ref{tab:benchmark_results} reports one run per model with seed 0;
+Table~\ref{tab:seeds} gives the mean and standard deviation over three seeds
+for the attention models. All three attention variants clearly outperform the
+graph baselines: test AUPRC is 0.44--0.49 against 0.12--0.17 for GCN,
+GraphSAGE and LSTM-GNN, and F1 at the frozen threshold roughly doubles
+(Fig.~\ref{fig:auprc}). Two further results qualify this. First, the variant
+\emph{without} a time encoding is the best attention model (AUPRC
+$0.495\pm0.009$, against $0.478\pm0.012$ for fixed and $0.440\pm0.025$ for
+learnable frequencies), as Sect.~\ref{sec:dt0} predicts. Second, a random
+forest on the node features alone, the strongest model in the original
+Elliptic study~\cite{weber2019elliptic}, outperforms every graph model
+(AUPRC 0.635, F1 0.710). We return to this in Sect.~\ref{sec:practical}.
+
+\begin{table}[t]
+\centering
+\caption{Illicit-class detection on the chronological test split (time steps
+41--49; 524 illicit and 9,449 licit transactions). F1, precision and recall
+use the threshold $\tau^*$ frozen on validation data. Seed 0 for the attention
+models; see Table~\ref{tab:seeds} for seed variation.}
+\label{tab:benchmark_results}
+\setlength{\tabcolsep}{4pt}\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & $\tau^*$ & F1 & Precision & Recall & AUC-ROC & AUPRC \\
+\midrule
+Rule-based heuristic            & 0.76 & 0.145 & 0.079 & 0.859 & 0.654 & 0.075 \\
+GCN (2-layer)                   & 0.74 & 0.182 & 0.131 & 0.300 & 0.735 & 0.119 \\
+GraphSAGE (2-layer)             & 0.58 & 0.216 & 0.137 & 0.510 & 0.785 & 0.147 \\
+LSTM-GNN                        & 0.51 & 0.244 & 0.181 & 0.378 & 0.740 & 0.174 \\
+RF (local features)             & 0.65 & 0.675 & 0.927 & 0.531 & 0.813 & 0.620 \\
+RF (all features)               & 0.59 & \textbf{0.710} & \textbf{0.940} & \textbf{0.571} & 0.852 & \textbf{0.635} \\
+\midrule
+Static-TGAT (fixed)             & 0.60 & 0.494 & 0.609 & 0.416 & 0.851 & 0.482 \\
+TemporalAML (no time)           & 0.51 & 0.531 & 0.715 & 0.422 & \textbf{0.863} & 0.482 \\
+TemporalAML (learnable)         & 0.51 & 0.469 & 0.552 & 0.408 & 0.821 & 0.405 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Attention variants over three random seeds (mean $\pm$ standard
+deviation, test split, $\tau^*$ frozen on validation).}
+\label{tab:seeds}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Variant & F1 & AUC-ROC & AUPRC \\
+\midrule
+TemporalAML (learnable Fourier) & $0.468\pm0.007$ & $0.827\pm0.004$ & $0.440\pm0.025$ \\
+Static-TGAT (fixed Fourier)     & $0.488\pm0.011$ & $0.854\pm0.004$ & $0.478\pm0.012$ \\
+TemporalAML (no time)           & $0.524\pm0.011$ & $0.859\pm0.003$ & $0.495\pm0.009$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{Figures/fig3_auprc.pdf}
+\caption{Test AUPRC per model. Bars for the three attention variants (blue)
+show the mean over three seeds with $\pm1$ standard deviation; the other
+models are single runs. The dashed line is the AUPRC of a random classifier,
+equal to the 5.3\% illicit rate among labelled test transactions.}
+\label{fig:auprc}
+\end{figure}
+
+\subsection{Statistical Significance}
+
+To test whether learnable frequencies help, we compare TemporalAML (learnable)
+with Static-TGAT (fixed) by a paired bootstrap over the 9,973 test
+transactions (1,000 resamples, each model at its own frozen $\tau^*$). The
+observed difference is $\Delta\text{F1}=-0.025$, with a 95\% confidence
+interval of $[-0.049,\,+0.000]$ and one-sided $p=0.97$ for
+$H_1\!:\Delta\text{F1}>0$. Learnable frequencies therefore bring no
+improvement, which is consistent with the seed spread in
+Table~\ref{tab:seeds}.
+
+\subsection{Typology Heads and the Label-Circularity Audit}\label{sec:circularity}
+
+Table~\ref{tab:typology_results} reports the auxiliary heads against their
+mined labels. The smurfing head appears excellent (AUC-ROC 0.985), so we
+audited whether this reflects laundering structure or simply the labelling
+rule (Table~\ref{tab:circularity}).
+
+\begin{table}[t]
+\centering
+\caption{Typology heads of TemporalAML (seed 0) on the test split, scored
+against the structurally mined labels of Sect.~\ref{sec:labels}.}
+\label{tab:typology_results}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Head & $\tau^*$ & F1 & Precision & Recall & AUC-ROC & AUPRC \\
+\midrule
+Layering (peeling chain) & 0.53 & 0.669 & 0.641 & 0.701 & 0.878 & 0.706 \\
+Smurfing (structuring)   & 0.53 & 0.726 & 0.730 & 0.722 & 0.985 & 0.797 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Label-circularity audit for the smurfing labels (test split, label
+prevalence 1.3\%). Probes are logistic regressions on node features only (no
+graph), trained on time steps 1--34. $\rho$ is the Spearman correlation of a
+feature with the node degree.}
+\label{tab:circularity}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Check & AUC-ROC & AUPRC \\
+\midrule
+Node degree alone (the labelling rule)                 & 1.000 & -- \\
+Probe on all 165 features                              & 0.972 & 0.431 \\
+Probe without features with $|\rho|\ge0.3$ (159 left)  & 0.960 & 0.358 \\
+Probe without features with $|\rho|\ge0.2$ (147 left)  & 0.966 & 0.262 \\
+Probe without features with $|\rho|\ge0.1$ (118 left)  & 0.842 & 0.227 \\
+\midrule
+Smurfing-head score vs.\ \emph{illicit} label          & 0.524 & -- \\
+Layering-head score vs.\ \emph{illicit} label          & 0.460 & -- \\
+\midrule
+\multicolumn{3}{@{}l}{Illicit rate, smurfing $+$/$-$: 0.8\% / 5.4\%; layering $+$/$-$: 2.4\% / 6.1\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Smurfing labels are recoverable from the inputs.}
+The labelling rule is a degree threshold, so degree reproduces it perfectly.
+No single feature is strongly degree-correlated (maximum $|\rho|=0.34$), yet a
+linear probe that never sees the graph recovers the labels with AUC 0.972.
+Removing every feature with $|\rho|\ge0.2$ leaves the AUC at 0.966, and even
+at $|\rho|\ge0.1$, which removes 47 features, it is 0.842. Degree information
+is therefore spread across many weakly correlated features, notably the 72
+neighbourhood aggregates. The head's high score largely measures the
+reconstruction of its own labelling rule from the inputs, as the original
+submission suspected.
+
+\paragraph{The typologies do not indicate illicit activity in Elliptic.}
+Smurfing-positive transactions are \emph{less} often illicit than the rest
+(0.8\% vs.\ 5.4\%), and the same holds for layering (2.4\% vs.\ 6.1\%). Both
+head scores separate illicit from licit transactions no better than chance
+(AUC 0.52 and 0.46). On this dataset, high fan-in or fan-out and short
+low-fan-out chains are mainly properties of ordinary activity such as exchange
+batching. The typology heads should therefore be read as structural
+descriptors for an analyst, not as evidence of laundering.
+
+\subsection{Explanation Fidelity}\label{sec:fidelity}
+
+We explained 100 test transactions sampled at random from the 214 that are
+illicit and correctly flagged (seed 0). The computation graphs are very small:
+the sampler follows incoming edges only, and the median graph has 2 edges
+(maximum 26; 7\% have none). Edge fidelity is therefore measured with the
+top-1 edge on the 72 graphs that have at least two edges, and feature
+fidelity with the top 10 of 165 features. Each explanation takes 0.08\,s on
+a CPU.
+
+\begin{table}[t]
+\centering
+\caption{Explanation fidelity: change in $p_{\text{illicit}}$ (mean $\pm$
+s.d.) when the explainer's selection, or a random one of the same size, is
+removed ($\text{Fid}^{+}$, higher is better) or kept alone ($\text{Fid}^{-}$,
+lower is better). Mean $p_{\text{illicit}}$ before perturbation: 0.70.}
+\label{tab:fidelity}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Measure & $n$ & GNNExplainer & Random \\
+\midrule
+$\text{Fid}^{+}$, top-1 edge          & 72  & $0.051\pm0.083$ & $0.066\pm0.094$ \\
+$\text{Fid}^{-}$, top-1 edge          & 72  & $0.073\pm0.120$ & $0.058\pm0.089$ \\
+$\text{Fid}^{+}$, top-10 features     & 72  & $-0.008\pm0.003$ & $0.017\pm0.030$ \\
+All edges removed                     & 72  & \multicolumn{2}{c}{$0.056\pm0.113$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{Figures/fig4_fidelity.pdf}
+\caption{Fidelity of GNNExplainer selections compared with random selections
+of the same size, for 72 correctly flagged illicit test transactions (mean
+$\pm1$ s.d.). The explainer is not more faithful than chance for either
+edges or features.}
+\label{fig:fidelity}
+\end{figure}
+
+Table~\ref{tab:fidelity} and Fig.~\ref{fig:fidelity} give a negative but
+informative result. Removing \emph{all} edges lowers $p_{\text{illicit}}$ by
+only 0.056 on average, so the decision rests mainly on the transaction's own
+features. Within that small graph contribution, the explainer's top edge is no
+more necessary or sufficient than a random edge. For features, the
+explainer's top 10 are \emph{less} influential than 10 random ones: the
+objective in Eq.~(\ref{eq:gnnexplainer}) only rewards keeping evidence that
+raises the predicted probability, so a high mask value marks a feature the
+optimiser had no reason to suppress, not one whose removal would lower the
+prediction.
+The SAR drafts should therefore not present these attributions as the
+model's reasons until a faithful attribution method is in place.
+
+% ---------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Why the Time Encoding Cannot Help on Elliptic}\label{sec:dt0}
+
+In interaction streams such as Reddit or Wikipedia, every edge carries its own
+timestamp and $\Delta t>0$ varies across edges. In Elliptic, all 234,355
+edges join transactions within the same time step:
+\begin{equation}\label{eq:delta_t_zero}
+\Delta t = 0 \qquad \forall\,(u,v)\in E .
+\end{equation}
+Substituting into Eq.~(\ref{eq:fourier_encoding}) gives
+\begin{equation}\label{eq:phi_zero}
+\Phi(0) = \sqrt{2/d_T}\,\bigl[\underbrace{1,\dots,1}_{d_T/2},\,
+  \underbrace{0,\dots,0}_{d_T/2}\bigr],
+\end{equation}
+which is identical for every edge, and the gradient with respect to each
+frequency vanishes:
+\begin{equation}\label{eq:grad_omega}
+\frac{\partial\mathcal{L}}{\partial\omega_k}
+  = \frac{\partial\mathcal{L}}{\partial\Phi_k^{\cos}}\bigl(-\Delta t\,\sin(\omega_k\Delta t)\bigr)
+  + \frac{\partial\mathcal{L}}{\partial\Phi_k^{\sin}}\bigl(\Delta t\,\cos(\omega_k\Delta t)\bigr)
+  = 0 .
+\end{equation}
+The frequencies are never updated, and the encoding contributes only a constant
+bias to keys and values. The learnable and fixed variants therefore compute
+the same function class, and any difference between them is optimisation noise.
+Note also that $\Phi(0)$ does not depend on $\boldsymbol{\omega}$ at all, so
+learnable and fixed frequencies yield \emph{identical} encodings, and their
+difference in Table~\ref{tab:seeds} ($0.038$ AUPRC, $1.5$ seed standard
+deviations) can only come from the random initialisation of the other
+parameters. Consistently, the bootstrap interval includes zero, and the
+variant without any time encoding is the best of the three. Whatever
+advantage the attention models have over GCN and GraphSAGE comes from how they
+aggregate neighbours, not from time.
+
+\paragraph{Correction to the original submission.} The original submission
+reported an AUPRC of 0.038 for TemporalAML and attributed it to this effect.
+That figure was caused by an implementation error: the neighbour sampler
+required $t_j<t_i$, which, given Eq.~(\ref{eq:delta_t_zero}), returned no
+neighbours for any node. With the sampler corrected to $t_j\le t_i$ and every
+baseline retrained, the results are those of Tables~\ref{tab:benchmark_results}
+and~\ref{tab:seeds}.
+
+\subsection{Practical Effectiveness}\label{sec:practical}
+
+At its frozen threshold, TemporalAML (seed 0) flags 388 of the 9,973
+labelled test transactions. Of these, 214 are illicit (recall 0.41), and the
+remaining 174 false alarms are 1.8\% of licit traffic. This workload is far
+smaller than that of GraphSAGE, whose precision is 0.14. It is nevertheless
+below a random forest on the same features (precision 0.94, recall 0.57),
+which reproduces the finding of Weber et al.~\cite{weber2019elliptic} that
+Elliptic's engineered features, which already include one-hop aggregates,
+carry most of the signal. Combined with the fidelity results, this indicates
+that on Elliptic the graph component adds little beyond those features.
+TemporalAML's case therefore does not rest on raw accuracy. It rests on a
+single pipeline that produces typology descriptors and SAR drafts tied to the
+evidence the model saw, and on the diagnostics above, which show where such
+pipelines currently fall short.
+
 % ---------------------------------------------------------------
 \section{Conclusion}\label{sec:conclusion}
 
-In this paper, an empirical study has been done of continuous-time graph
-attention, multi-pattern supervision, and explainable SAR generation with
-the help of the Elliptic Bitcoin benchmark. Here, it has been demonstrated
-that same $\Delta t$ values (i.e., $\Delta t = 0$) in the benchmark
-mathematically render the inductive properties of continuous Fourier time
-encodings ineffective; hence, temporal attention works worse than static
-GraphSAGE. Additionally, it was shown that the transactional dynamics of
-Bitcoin UTXO system make transaction-level cyclic money laundering impossible
-to detect; while heuristics-based smurfing heads are plagued by label
-circularity. Finally, localized causal explanations of SAR generation have
-been demonstrated.
+We presented TemporalAML, a framework that couples a temporal attention
+encoder, auxiliary typology supervision and explanation-to-SAR compilation,
+and evaluated it on the Elliptic dataset under a leakage-free protocol. The
+attention models clearly outperform GCN, GraphSAGE and LSTM-GNN, but they
+remain below a random forest on node features. Because every Elliptic edge
+has $\Delta t=0$, continuous-time encodings reduce to a constant, and
+removing them does not hurt. Heuristic smurfing labels can be reconstructed
+from the input features and do not indicate illicit activity, and
+GNNExplainer selections are no more faithful than random ones.
 
-%
-% ---- Bibliography ----
-%
-\clearpage
-\bibliographystyle{plain}
+\paragraph{Limitations.} (i) Elliptic's snapshot timestamps cannot test
+continuous-time modelling. (ii) The features are anonymised, so explanations
+cannot be stated in domain terms, and the provider's standardisation spans all
+time steps. (iii) The typology labels are heuristic, with no ground truth.
+(iv) Baselines other than the attention variants are single runs.
+(v) Explanation usefulness was measured only by fidelity; no compliance
+officer has reviewed the SAR drafts. (vi) Transaction-level graphs are acyclic,
+which rules out cycle-based typologies.
+
+\paragraph{Future work.} We will evaluate on data with fine-grained
+timestamps, such as the synthetic AML transfers of Altman et
+al.~\cite{altman2023realistic} and TGB-style benchmarks~\cite{huang2023tgb};
+build entity-level graphs by address clustering~\cite{meiklejohn2013fistful}
+and Elliptic2 subgraphs~\cite{bellei2024elliptic2}, where cycles and typology
+labels become meaningful; add the random forest as a feature-level component of
+the detector; replace mask-based explanation with attribution methods whose
+fidelity is validated before deployment; and run a blinded study with AML
+analysts to assess whether the SAR drafts save review time.
+
+\bibliographystyle{splncs04}
 \bibliography{ref}
 
 \end{document}

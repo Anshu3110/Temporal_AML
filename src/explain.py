@@ -36,39 +36,12 @@ from src.models import (
 # ==============================================================================
 # Feature Taxonomy (Elliptic Bitcoin Dataset)
 # ==============================================================================
-FEATURE_NAMES: Dict[int, str] = {
-    0: "transaction_fee",
-    1: "input_count",
-    2: "output_count",
-    3: "transaction_volume_btc",
-    4: "transaction_duration",
-    5: "in_degree_local",
-    6: "out_degree_local",
-    7: "btc_transferred_total",
-    8: "mean_input_volume",
-    9: "mean_output_volume",
-    10: "std_input_volume",
-    11: "std_output_volume",
-    12: "fees_to_volume_ratio",
-    13: "output_to_input_ratio",
-    14: "min_input_volume",
-    15: "max_input_volume",
-    16: "min_output_volume",
-    17: "max_output_volume",
-    18: "aggregated_tx_count_1hop",
-    19: "aggregated_mean_fee_1hop",
-    20: "aggregated_std_fee_1hop",
-}
-
-
+# Elliptic's 165 features are anonymised: Weber et al. (2019) only say the first
+# 93 are local transaction features and the last 72 are 1-hop aggregates. Any
+# semantic name (fee, input count, ...) would be invented, so none is used.
 def get_feature_name(idx: int) -> str:
-    """Returns human-readable name for a feature index or descriptive default."""
-    if idx in FEATURE_NAMES:
-        return FEATURE_NAMES[idx]
-    elif idx < 93:
-        return f"feature_{idx+1}_local"
-    else:
-        return f"feature_{idx+1}_aggregated_neighbor"
+    """Returns the anonymised Elliptic feature label for a 0-based index."""
+    return f"Local_{idx + 1}" if idx < 93 else f"Aggregated_{idx - 92}"
 
 
 # ==============================================================================

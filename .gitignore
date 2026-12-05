@@ -184,3 +184,5 @@ scratch/
 
 
 SoETM_Tech_Project_Report_Thesis_Template.zip
+# Paper figures are sources of Paper.tex, not build output
+!conference_paper_2/Figures/*.pdf
