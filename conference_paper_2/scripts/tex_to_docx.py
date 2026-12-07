@@ -102,8 +102,8 @@ def tex_runs(s):
     for k, v in ACCENTS.items():
         s = s.replace('{' + k + '}', v).replace(k, v)
     s = (s.replace('~', ' ').replace('---', '—').replace('--', '–').replace(r'\%', '%').replace(r'\&', '&')
-         .replace(r'\_', '_').replace(r'\ ', ' ').replace(r'\,', ' ').replace('``', '“').replace("''", '”')
-         .replace(r'\\', ' ').replace(r'\noindent', ''))
+         .replace(r'\_', '_').replace(r'\\', ' ').replace(r'\ ', ' ').replace(r'\,', ' ').replace('``', '“').replace("''", '”')
+         .replace(r'\noindent', ''))
     out, i, buf = [], 0, ''
 
     def flush(style=None):
@@ -120,12 +120,12 @@ def tex_runs(s):
                 out.append((t, {'vert': v, 'italic': len(t.strip()) == 1 and t.strip().isalpha()}))
             i = j + 1
             continue
-        mcmd = re.match(r'\\(textbf|emph|textsf|textit|em)\{', s[i:])
+        mcmd = re.match(r'\\(textbf|emph|textsf|texttt|textit|em)\{', s[i:])
         if mcmd:
             flush()
             body, end = group(s, i + len(mcmd.group(0)) - 1)
             style = {'textbf': {'bold': True}, 'emph': {'italic': True}, 'textit': {'italic': True},
-                     'em': {'italic': True}, 'textsf': {}}[mcmd.group(1)]
+                     'em': {'italic': True}, 'textsf': {}, 'texttt': {'mono': True}}[mcmd.group(1)]
             for t, st in tex_runs(body):
                 out.append((t, {**st, **style}))
             i = end
@@ -146,6 +146,8 @@ def add_runs(p, runs, size=BODY):
         r = p.add_run(t)
         r.font.name, r.font.size = FONT, size
         r.bold, r.italic = st.get('bold'), st.get('italic')
+        if st.get('mono'):
+            r.font.name = 'Courier New'
         if st.get('vert') == 'sub':
             r.font.subscript = True
         if st.get('vert') == 'sup':
@@ -275,22 +277,27 @@ def table(tabular):
 body = tex[tex.index(r'\maketitle') + len(r'\maketitle'):tex.index(r'\bibliographystyle')]
 body = re.sub(r'(?m)^\s*%.*$', '', body)
 title = group(tex, tex.index(r'\title{') + 6)[0]
-authors = group(tex, tex.index(r'\author{') + 7)[0].replace(r'\and', ',')
+names = [a.strip() for a in group(tex, tex.index(r'\author{') + 7)[0].split(r'\and')]
+authors = ', '.join(names[:-1]) + ', and ' + names[-1] if len(names) > 2 else ' and '.join(names)  # as svproc prints it
 inst = group(tex, tex.index(r'\institute{') + 10)[0]
-email = group(inst, inst.index(r'\email{') + 6)[0]
+emails = [group(inst, m.end() - 1)[0].strip() for m in re.finditer(r'\\email\{', inst)]
 inst = inst[:inst.index(r'\email')]
 
-para(tex_runs(title), align=WD_ALIGN_PARAGRAPH.CENTER, after=12, size=Pt(14)).runs[0].bold = True
-for r in doc.paragraphs[-1].runs:
-    r.bold = True
-para(tex_runs(re.sub(r'\s*,\s*', ', ', authors)), align=WD_ALIGN_PARAGRAPH.CENTER, after=6)
-para(tex_runs(inst), align=WD_ALIGN_PARAGRAPH.CENTER, after=2, size=Pt(9))
-para([(', '.join(e.strip() for e in email.split(',')), {})], align=WD_ALIGN_PARAGRAPH.CENTER, after=14, size=Pt(9))
+lines = [x for x in title.split(r'\\') if x.strip()]
+for k, line in enumerate(lines):  # keep the PDF's title line breaks
+    p = para(tex_runs(line), align=WD_ALIGN_PARAGRAPH.CENTER, after=12 if k == len(lines) - 1 else 0, size=Pt(14))
+    for r in p.runs:
+        r.bold = True
+para(tex_runs(authors), align=WD_ALIGN_PARAGRAPH.CENTER, after=6)
+for line in [x for x in inst.split(r'\\') if x.strip()]:
+    para(tex_runs(line), align=WD_ALIGN_PARAGRAPH.CENTER, after=0, size=Pt(9))
+for k, e in enumerate(emails):
+    para([(e, {})], align=WD_ALIGN_PARAGRAPH.CENTER, after=14 if k == len(emails) - 1 else 0, size=Pt(9))
 
 counters = [0, 0]
 eqno, tikz_no = 0, 0
 pos = 0
-blocks = re.split(r'(\\begin\{(?:abstract|itemize|enumerate|table|figure|equation)\}.*?\\end\{(?:abstract|itemize|enumerate|table|figure|equation)\}'
+blocks = re.split(r'(\\begin\{(?:abstract|itemize|enumerate|table|figure|equation|align)\}.*?\\end\{(?:abstract|itemize|enumerate|table|figure|equation|align)\}'
                   r'|\\(?:sub)?section\{[^}]*\}(?:\\label\{[^}]*\})?)', body, flags=re.S)
 for blk in blocks:
     if not blk or not blk.strip():
@@ -313,16 +320,18 @@ for blk in blocks:
         inner = re.sub(r'\\(begin|end)\{(itemize|enumerate)\}(\[[^\]]*\])?', '', blk)
         for n, item in enumerate([x for x in inner.split(r'\item') if x.strip()], 1):
             para([((f"{n}. " if numbered else "– "), {})] + tex_runs(item), indent=0.3, after=3)
-    elif blk.startswith(r'\begin{equation}'):
-        eqno += 1
-        eq = re.sub(r'\\label\{[^}]*\}', '', blk[len(r'\begin{equation}'):blk.index(r'\end{equation}')])
-        png, w = render(r'$\displaystyle ' + eq.strip() + '$', f'eq{eqno}')
-        p = para(align=WD_ALIGN_PARAGRAPH.LEFT, before=4, after=4)
-        ts = p.paragraph_format.tab_stops
-        ts.add_tab_stop(Inches(TEXT_W / 2), WD_TAB_ALIGNMENT.CENTER)
-        ts.add_tab_stop(Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT)
-        p.add_run('\t').add_picture(str(png), width=Inches(w))
-        add_runs(p, [(f'\t({eqno})', {})])
+    elif blk.startswith((r'\begin{equation}', r'\begin{align}')):
+        env = 'equation' if blk.startswith(r'\begin{equation}') else 'align'
+        inner = re.sub(r'\\label\{[^}]*\}', '', blk[len(env) + 8:blk.index(r'\end{' + env + '}')])
+        for eq in [x for x in inner.split(r'\\') if x.strip()]:  # align: one numbered line per row
+            eqno += 1
+            png, w = render(r'$\displaystyle ' + eq.replace('&', '').strip() + '$', f'eq{eqno}')
+            p = para(align=WD_ALIGN_PARAGRAPH.LEFT, before=4, after=4)
+            ts = p.paragraph_format.tab_stops
+            ts.add_tab_stop(Inches(TEXT_W / 2), WD_TAB_ALIGNMENT.CENTER)
+            ts.add_tab_stop(Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT)
+            p.add_run('\t').add_picture(str(png), width=Inches(w))
+            add_runs(p, [(f'\t({eqno})', {})])
     elif blk.startswith(r'\begin{table}'):
         cap = group(blk, blk.index(r'\caption{') + 8)[0]
         num = LABELS[re.search(r'\\label\{([^}]+)\}', blk).group(1)]
@@ -362,7 +371,7 @@ for n, entry in enumerate(re.split(r'\\bibitem\{[^}]+\}', bbl[bbl.index(r'\bibit
     para([(f'{n}. ', {})] + [(t, {**s, 'italic': False}) for t, s in tex_runs(e)], align=WD_ALIGN_PARAGRAPH.LEFT,
          size=Pt(9), after=3, indent=0.3)
 
-assert eqno == sum(1 for k in LABELS if k.startswith('eq:')), "equation count differs from LaTeX build"
+assert eqno == max(int(v) for k, v in LABELS.items() if k.startswith('eq:')), "equation count differs from LaTeX build"
 doc.core_properties.title = re.sub(r'\s+', ' ', title)
 doc.save(OUT)
 print(f"wrote {OUT.name}: {eqno} equations, {tikz_no} TikZ figures, {len(doc.tables)} tables, {len(BIBKEYS)} references")

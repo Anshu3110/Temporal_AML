@@ -44,16 +44,18 @@ vals = [seeds[m]["auprc"][0] if m in seeds else float(df.loc[m, "AUPRC"]) for m 
 errs = [seeds[m]["auprc"][1] if m in seeds else 0.0 for m in order]
 colors = ["#9e9e9e"] * 4 + ["#4a6fa5"] * 3
 
-plt.rcParams.update({"font.size": 9, "font.family": "serif"})
+plt.rcParams.update({"font.size": 9, "font.family": "serif", "font.serif": ["cmr10"], "mathtext.fontset": "cm",
+                     "axes.formatter.use_mathtext": True, "axes.unicode_minus": False, "pdf.fonttype": 42})  # match the paper's Computer Modern
 fig, ax = plt.subplots(figsize=(4.8, 3.0), dpi=300)
 y = np.arange(len(order))
 ax.barh(y, vals, xerr=errs, color=colors, capsize=2, ecolor="#333333")
-for yi, v in zip(y, vals):
-    ax.text(v + 0.015, yi, f"{v:.3f}", va="center", fontsize=8)
+for yi, v, e in zip(y, vals, errs):
+    ax.text(v + e + 0.012, yi, f"{v:.3f}", va="center", fontsize=8)  # clear the error bar
 ax.axvline(524 / 9973, ls="--", lw=0.8, color="grey")
-ax.text(524 / 9973 + 0.008, -0.45, "chance (5.3%)", fontsize=7, color="grey", va="center")
+ax.text(524 / 9973 + 0.008, -0.9, "chance (5.3%)", fontsize=7, color="grey", va="center")
+ax.set_ylim(-1.2, len(order) - 0.4)  # room for the chance label below the bars
 ax.set_yticks(y, labels, fontsize=8)
-ax.set_xlabel("Test AUPRC (time steps 41–49)")
+ax.set_xlabel(r"Test AUPRC (time steps 41$-$49)")  # cmr10 has no en dash
 ax.set_xlim(0, 0.75)
 fig.tight_layout()
 fig.savefig(ROOT / "conference_paper_2/Figures/fig3_auprc.pdf")

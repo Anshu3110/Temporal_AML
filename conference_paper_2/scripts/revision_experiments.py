@@ -140,7 +140,8 @@ fidelity.update(n_explained=len(rows), n_flagged=int(len(flagged)), k_edges=K_ED
 import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-plt.rcParams.update({"font.size": 9, "font.family": "serif"})
+plt.rcParams.update({"font.size": 9, "font.family": "serif", "font.serif": ["cmr10"], "mathtext.fontset": "cm",
+                     "axes.formatter.use_mathtext": True, "axes.unicode_minus": False, "pdf.fonttype": 42})  # match the paper's Computer Modern
 labels = ["Fid$^{+}$ (edge)", "Fid$^{-}$ (edge)", "Fid$^{+}$ (top-10 features)"]
 expl = [fidelity[k] for k in ("fid_plus", "fid_minus", "feat_fid_plus")]
 rand = [fidelity[k] for k in ("rand_fid_plus", "rand_fid_minus", "rand_feat_fid_plus")]
